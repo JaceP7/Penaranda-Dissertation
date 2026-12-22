@@ -25,12 +25,13 @@ All editing happens in admin mode:
 
 | Task | How |
 |---|---|
-| **Make a room / walls / doors / stairs** | **🧱 Wall Mode** → pick Paint type (Wall / Door / Stair / Erase) → drag on the grid. |
-| **Name / place an office** | **🔲 Stamp & Places** → design or pick a stamp, type a label, click the grid to place it. The label shows on that floor. |
-| **Move / rotate / delete a block** | **⬚ Select** → drag a region → use the toolbar (CW/CCW/Move/Delete). |
-| **Copy a floor's shell to another floor** | Floors ▾ → **Duplicate Floor**. |
-| **Rename a floor** | ✏️ next to the floor label. |
+| **Make a room / walls / doors / stairs** | **Walls** → pick Paint type (Wall / Door / Stair / Erase) → drag on the grid. |
+| **Name / place an office** | **Offices** → pick the office, then tap its spot on the map (section 7). |
+| **Move / rotate / delete a block** | **Select** → drag a region → use the toolbar (CW/CCW/Move/Delete). |
+| **Copy a floor's shell to another floor** | More ▾ → **Duplicate floor**. **Undo** on the floor it copied onto puts that floor back. |
+| **Rename a floor** | Hidden from the bar since Nov 2026 (the floor names are set). Ask the developer. |
 | **Switch floors** | ▲ / ▼ in the floor selector. |
+| **Undo / Redo** | Covers walls, doors, stairs, Select and stamps, **one floor at a time**: switching floors gives that floor its own history. Office spots, desks and services are not in Undo; each sheet has its own Save and Remove. |
 
 Edits auto-save to **that device's** browser. To make them appear on **everyone's** device, publish (next step).
 
@@ -41,8 +42,8 @@ Edits auto-save to **that device's** browser. To make them appear on **everyone'
 Your edits are **saved on your device only** until you publish. Nothing a citizen sees changes before that.
 
 1. Make your edits in admin mode. An amber **"Unpublished changes"** badge appears in the header the moment your map differs from the live one, and tells you which version citizens are still on.
-2. *(Optional but recommended)* Floors ▾ → **👁 Preview as citizen** to see exactly what a visitor gets, including your unpublished edits. Tap the chip at the bottom to return to the editor — no PIN needed.
-3. Floors ▾ → **☁ Publish to all devices**.
+2. *(Optional but recommended)* More ▾ → **Preview as citizen** to see exactly what a visitor gets, including your unpublished edits. Tap the chip at the bottom to return to the editor — no PIN needed.
+3. Press **Publish** on the bar (on a phone: ⋯, then **Publish** at the top).
 4. You are shown **what will change** in plain language before anything happens — for example *"14 wall/door/stair cells changed — Ground Floor (11), 2nd Floor (3); 2 rooms moved or renamed"*. If nothing differs, it tells you and stops.
 5. Give your **name or office** the first time. It is recorded with every publish so the team can see who changed what.
 6. Enter the **publish token** the first time in each browser tab.
@@ -63,7 +64,7 @@ This also protects you in the other direction: if a colleague is editing while y
 
 ### Undoing a bad publish
 
-Floors ▾ → **🕘 Version history** lists the last 10 published versions with who published each and when. **Restore** puts any of them back.
+More ▾ → **Version history** lists the last 10 published versions with who published each and when. **Restore** puts any of them back.
 
 Restoring publishes the old map as a *new* version, so nothing is ever deleted and a restore can itself be undone.
 
@@ -81,7 +82,7 @@ Tap **Revert** inside the amber badge. Your device reloads the live map and your
 
 **One-time setup (developer): set `ADMIN_PIN` in Vercel.** Go to Project, then Settings, then Environment Variables, add `ADMIN_PIN` with a PIN of 6 or more digits, then redeploy. Until you do, the dashboard stays locked and says so. The old default PIN was once in the public source, so it never opens the dashboard.
 
-- Open **`https://penaranda-dissertation.vercel.app/admin.html`** on a phone or a computer, and enter the staff PIN. Sign-in lasts 8 hours on that browser. **Sign out** is at the bottom of the menu.
+- Open **`https://penaranda-dissertation.vercel.app/admin.html`** on a phone or a computer, and enter the staff PIN. From the map editor: More ▾ → **Analytics** (opens in a new tab). Sign-in lasts 8 hours on that browser. **Sign out** is at the bottom of the menu.
 - After 10 wrong PINs from one connection, it waits 15 minutes before accepting another try.
 - All times are **Manila time**. Pick the range at the top: 7 days, 30 days, All time or Custom. On a phone, tap the range button. **Questions CSV** and **Routes CSV** download the rows in that range.
 - **Pages:**
@@ -100,7 +101,7 @@ Tap **Revert** inside the amber badge. Your device reloads the live map and your
 
 ## 5. Generate QR anchors (for accurate positioning)
 
-Admin → **📍 Navigate** → **🏷 Gen QR** → enter floor/row/col → **Save PNG** → print → post on the wall at that spot. Citizens scan it with their **normal camera** to set their location. See `QR_ANCHOR_PLAN.md` for which coordinates to use and why.
+Admin → More ▾ → **Make a QR sign** → enter floor/row/col → **Save PNG** → print → post on the wall at that spot. Citizens scan it with their **normal camera** to set their location. See `QR_ANCHOR_PLAN.md` for which coordinates to use and why.
 
 ---
 
@@ -183,7 +184,7 @@ Tap the desk's name to see it on the map first.
 
 ### Publishing
 
-All of the above are map edits, so the amber **Unpublished changes** badge appears. Use **Floors & publish**, then **Publish to all devices**, as in section 3. To try it safely first, use **Preview as citizen**.
+All of the above are map edits, so the amber **Unpublished changes** badge appears. Use **Publish** on the bar, as in section 3. To try it safely first, use **Preview as citizen**.
 
 ---
 
