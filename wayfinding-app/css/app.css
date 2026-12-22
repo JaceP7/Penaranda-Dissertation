@@ -1302,13 +1302,6 @@ body.view-admin .ask-again-btn { display: none !important; }
 }
 .btn-floor-step:hover { background: rgba(255,255,255,0.12); color: #F8FAFC; }
 
-/* ── New Map button (header) ──────────────────────────────────── */
-.btn-new-map {
-  background: rgba(239,68,68,0.12);
-  color: #FCA5A5;
-  border-color: rgba(239,68,68,0.30);
-}
-.btn-new-map:hover { background: rgba(239,68,68,0.22); color: #FECACA; }
 
 .btn-sync {
   background: rgba(99,179,237,0.12);

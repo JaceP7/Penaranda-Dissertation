@@ -346,7 +346,7 @@ function _setEditorMenu(open) {
   document.body.classList.toggle('editor-menu-open', !!open);
   if (DOM.mobileMenuBtn) {
     DOM.mobileMenuBtn.textContent = open ? '✕' : '⋯';
-    DOM.mobileMenuBtn.title = open ? 'Close the menu' : 'More: publish, floors, navigate, reset';
+    DOM.mobileMenuBtn.title = open ? 'Close the menu' : 'More: publish, preview, history, floors';
     DOM.mobileMenuBtn.setAttribute('aria-expanded', String(!!open));
   }
 }
@@ -375,9 +375,6 @@ const DOM = {
   spStairBtn:      $('spStairBtn'),
   spEraseBtn:      $('spEraseBtn'),
   stampBtn:        $('stampModeBtn'),
-  clearBtn:        $('clearWallsBtn'),
-  resetBtn:        $('resetBtn'),
-  newMapBtn:       $('newMapBtn'),
   syncBtn:         $('syncBtn'),
   exportFloorsBtn: $('exportFloorsBtn'),
   deployFloorsBtn: $('deployFloorsBtn'),
@@ -1462,9 +1459,6 @@ document.addEventListener('DOMContentLoaded', () => {
   DOM.captureExportWalksBtn.addEventListener('click', exportRecordedWalks);
   _loadRecordedWalks();
   _updateWalkCount();
-  DOM.clearBtn.addEventListener('click', clearWalls);
-  DOM.resetBtn.addEventListener('click', reset);
-  DOM.newMapBtn.addEventListener('click', clearGridState);
   DOM.syncBtn.addEventListener('click', async () => {
     DOM.syncBtn.textContent  = '☁ Syncing…';
     DOM.syncBtn.disabled     = true;
@@ -2324,27 +2318,6 @@ function setPaintType(type) {
    DOM.spWallBtn, DOM.spDoorBtn, DOM.spStairBtn, DOM.spEraseBtn].forEach(btn => {
     btn.classList.toggle('active', btn.dataset.type === type);
   });
-}
-
-function clearWalls() {
-  pushUndo();
-  NODES.forEach(n => { n.wall = false; n.cellType = 'open'; });
-  recompute();
-  renderer._draw();
-}
-
-function reset() {
-  _historyFor.store = {};
-  _updateUndoRedoBtns();
-  NODES.forEach(n => { n.wall = false; n.cellType = 'open'; });
-  STATE.endId = null;
-  renderer.clearEnd();
-  renderer.clearPath();
-  setWallMode(false);
-  if (STATE.selectMode) setSelectMode(false);
-  if (STATE.panelOpen)  setToolsPanel(false);
-  updateInfoBar();
-  saveGridState();
 }
 
 // ── Tools panel ───────────────────────────────────────────────────────────────
@@ -4375,22 +4348,6 @@ function loadGridState() {
   // On devices that already have a map, use the Sync button to pull manually —
   // this prevents a background fetch from racing with the user's edits.
   if (!hasLocal) pullStateFromServer();
-}
-
-/**
- * Erase the entire saved floor plan after user confirmation.
- * Reloads the page so the app starts fresh.
- */
-function clearGridState() {
-  if (!confirm('Erase the entire floor plan on all floors? This cannot be undone.')) return;
-  localStorage.removeItem('wayfinding-grid-v1');
-  // Clear server state too
-  fetch('/api/state', {
-    method:  'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body:    '{}',
-  }).catch(() => {});
-  location.reload();
 }
 
 // ── Drift indicator ───────────────────────────────────────────────────────────
