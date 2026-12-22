@@ -31,5 +31,34 @@ ok("the ... button's title no longer mentions reset", !!titleM && !/reset/i.test
 const menuTag = (html.match(/<button id="mobileMenuBtn"[^>]*>/) || [''])[0];
 ok("the ... button's starting title in the markup no longer mentions reset", !!menuTag && !/reset/i.test(menuTag), menuTag);
 
+// ── Hidden but kept: Navigate, Capture, Stamp & Places, Rename floor ─────────
+const css = read('wayfinding-app/css/app.css');
+const tagOf = (id) => (html.match(new RegExp(`<[a-z]+[^>]*\\bid="${id}"[^>]*>`)) || [null])[0];
+const hidden = {
+  navModeBtn: 'setNavMode', captureModeBtn: 'setCaptureMode',
+  stampModeBtn: 'setToolsPanel', dockStamp: 'setToolsPanel', renameFloorBtn: 'renameCurrentFloor',
+};
+for (const [id, fn] of Object.entries(hidden)) {
+  const tag = tagOf(id);
+  ok(`#${id} is still in the markup`, !!tag);
+  ok(`#${id} carries editor-hidden`, !!tag && /class="[^"]*\beditor-hidden\b/.test(tag), tag);
+  ok(`${fn}() is still in app.js`, app.includes(`function ${fn}(`));
+}
+ok('.editor-hidden is display:none !important',
+  /(^|\n)\.editor-hidden\s*\{\s*display:\s*none\s*!important;?\s*\}/.test(css));
+
+// ── QR signs from the More menu (Gen QR lived inside the hidden Navigate) ────
+const menuStart = html.indexOf('id="floorActionsMenu"');
+const menuEnd = html.indexOf('</div>\n      </div>', menuStart);
+const menu = menuStart >= 0 && menuEnd > menuStart ? html.slice(menuStart, menuEnd) : '';
+const qrTag = (menu.match(/<button[^>]*id="qrSignBtn"[^>]*>([\s\S]*?)<\/button>/) || [])[1];
+ok('the More menu has a qrSignBtn', qrTag !== undefined);
+ok('labelled "Make a QR sign"', (qrTag || '').replace(/<[^>]+>/g, '').trim() === 'Make a QR sign', qrTag);
+ok('openQrSignMaker() exists', /function openQrSignMaker\(/.test(app));
+ok('Gen QR opens it', /DOM\.genQRBtn\.addEventListener\('click',\s*openQrSignMaker\)/.test(app));
+ok('Make a QR sign opens it', /DOM\.qrSignBtn\.addEventListener\('click',\s*openQrSignMaker\)/.test(app));
+const closeList = (app.match(/\[(DOM\.[^\[\]]*?)\]\.forEach\(btn => \{\s*if \(btn\) btn\.addEventListener\('click', _closeFloorMenu\)/) || [])[1] || '';
+ok('picking Make a QR sign closes the menu', /DOM\.qrSignBtn\b/.test(closeList), closeList);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

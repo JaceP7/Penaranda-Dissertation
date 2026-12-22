@@ -2854,3 +2854,8 @@ body.view-user .zoom-ctrls { display: none !important; }
   body.view-admin .canvas-wrap:has(.spot-sheet:not([hidden])) .offices-panel { display: none; }
   body.view-admin .canvas-wrap:has(.spot-sheet:not([hidden])) .zoom-ctrls { display: none; }
 }
+
+/* Editor tools taken off the bar but kept in the code (19 Nov 2026):
+   Navigate, Capture, Stamp & Places (bar and phone dock), Rename floor.
+   !important beats the phone menu rules that show #navModeBtn etc. */
+.editor-hidden { display: none !important; }

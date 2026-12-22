@@ -49,13 +49,15 @@
         <button id="redoBtn"      class="btn btn-ghost btn-redo" disabled title="Redo (Ctrl+Y)">↪ Redo</button>
         <button id="wallModeBtn"   class="btn btn-wall"     aria-pressed="false">🧱 Wall Mode</button>
         <button id="selectModeBtn" class="btn btn-select"   aria-pressed="false">⬚ Select</button>
-        <button id="stampModeBtn"  class="btn btn-stamp"    aria-pressed="false">🔲 Stamp &amp; Places</button>
+        <button id="stampModeBtn"  class="btn btn-stamp editor-hidden"    aria-pressed="false">🔲 Stamp &amp; Places</button>
         <button id="officesBtn"    class="btn btn-ghost btn-offices" title="Offices that need checking, offices not on the map yet, and desks to confirm">Offices</button>
       </div>
 
-      <!-- ── Primary (navigation tools) — always visible ──────────── -->
-      <button id="navModeBtn"    class="btn btn-nav-mode" aria-pressed="false">📍 Navigate</button>
-      <button id="captureModeBtn" class="btn btn-capture" aria-pressed="false" title="Fieldwork: capture office coordinates">🎯 Capture</button>
+      <!-- ── Navigation tools: hidden from the bar since 19 Nov 2026 (class
+           editor-hidden; remove the class to bring one back). QR signs
+           moved to More ▾ → Make a QR sign. ── -->
+      <button id="navModeBtn"    class="btn btn-nav-mode editor-hidden" aria-pressed="false">📍 Navigate</button>
+      <button id="captureModeBtn" class="btn btn-capture editor-hidden" aria-pressed="false" title="Fieldwork: capture office coordinates">🎯 Capture</button>
       <button id="syncBtn"       class="btn btn-ghost btn-sync" title="Pull latest map from server (shares across devices)">☁ Sync</button>
       <div id="floorActionsDropdown" class="floor-actions-dropdown">
         <button id="floorActionsBtn" class="btn btn-ghost btn-floor-actions" aria-haspopup="true" aria-expanded="false" title="Publish, preview, history, duplicate / export floor plans">Floors<span class="menu-only-lbl"> &amp; publish</span> ▾</button>
@@ -63,6 +65,7 @@
           <button id="publishCloudBtn" class="floor-action-item floor-action-publish" title="Push the current floors, rooms, and labels to ALL devices via the cloud. Shows what will change before it asks you to confirm. Requires the publish token (MAP_ADMIN_TOKEN).">☁ Publish to all devices</button>
           <button id="previewCitizenBtn" class="floor-action-item" title="See exactly what a visitor sees, without leaving the editor. Your unpublished edits are included, so you can check them before publishing.">👁 Preview as citizen</button>
           <button id="mapHistoryBtn" class="floor-action-item" title="Every published version, who published it and when. Restore any of them — restoring publishes a new version, so nothing is ever lost.">🕘 Version history</button>
+          <button id="qrSignBtn" class="floor-action-item" title="Make a printable QR sign for a spot on this floor (the spot under the pointer, or where you are)">Make a QR sign</button>
           <div class="floor-action-divider"></div>
           <button id="dupFloorBtn"   class="floor-action-item" title="Copy the current floor's walls/doors/stairs to another floor. Useful when upper floors share the same outer shell as the ground floor.">Duplicate Floor</button>
           <button id="exportFloorsBtn" class="floor-action-item" title="Download a new floor_presets.js containing the current walls/doors/stairs across all floors. Then run the helper script and git push to publish to all users.">Export Floors</button>
@@ -83,7 +86,7 @@
         <button id="floorDown" class="btn btn-ghost btn-floor-step" title="Go to lower floor">▼</button>
         <span   id="floorDisplay" class="floor-label">Ground Floor</span>
         <button id="floorUp"   class="btn btn-ghost btn-floor-step" title="Go to upper floor">▲</button>
-        <button id="renameFloorBtn" class="btn btn-ghost btn-floor-step btn-rename-floor" title="Rename this floor (admin)">✏️</button>
+        <button id="renameFloorBtn" class="btn btn-ghost btn-floor-step btn-rename-floor editor-hidden" title="Rename this floor (admin)">✏️</button>
       </div>
 
       <!-- ── Mobile overflow toggle (hidden on desktop) ───────────── -->
@@ -516,7 +519,7 @@
     <button id="dockMove"   class="dock-btn" aria-pressed="true"><span class="dock-ico" data-icon="move"></span><span class="dock-lbl">Move</span></button>
     <button id="dockPaint"  class="dock-btn" aria-pressed="false"><span class="dock-ico" data-icon="brush"></span><span class="dock-lbl">Paint</span></button>
     <button id="dockSelect" class="dock-btn" aria-pressed="false"><span class="dock-ico" data-icon="select"></span><span class="dock-lbl">Select</span></button>
-    <button id="dockStamp"  class="dock-btn" aria-pressed="false"><span class="dock-ico" data-icon="stamp"></span><span class="dock-lbl">Stamp</span></button>
+    <button id="dockStamp"  class="dock-btn editor-hidden" aria-pressed="false"><span class="dock-ico" data-icon="stamp"></span><span class="dock-lbl">Stamp</span></button>
     <button id="dockOffices" class="dock-btn" aria-pressed="false"><span class="dock-ico" data-icon="map-pin"></span><span class="dock-lbl">Offices</span></button>
     <span class="dock-sep" aria-hidden="true"></span>
     <button id="dockUndo"   class="dock-btn dock-hist" disabled aria-label="Undo"><span class="dock-ico" data-icon="undo"></span><span class="dock-lbl">Undo</span></button>

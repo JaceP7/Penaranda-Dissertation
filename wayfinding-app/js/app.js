@@ -434,6 +434,7 @@ const DOM = {
   scanQRBtn:       $('scanQRBtn'),
   pdrToggleBtn:    $('pdrToggleBtn'),
   genQRBtn:        $('genQRBtn'),
+  qrSignBtn:       $('qrSignBtn'),
   recalBtn:        $('recalBtn'),
   // QR location prompt (gates the route after "Take me there", citizen view)
   qrPromptModal:   $('qrPromptModal'),
@@ -1560,7 +1561,7 @@ document.addEventListener('DOMContentLoaded', () => {
       _closeFloorMenu();
     }
   });
-  [DOM.publishCloudBtn, DOM.dupFloorBtn, DOM.exportFloorsBtn, DOM.deployFloorsBtn,
+  [DOM.publishCloudBtn, DOM.qrSignBtn, DOM.dupFloorBtn, DOM.exportFloorsBtn, DOM.deployFloorsBtn,
    DOM.exportStampsBtn, DOM.deployStampsBtn].forEach(btn => {
     if (btn) btn.addEventListener('click', _closeFloorMenu);
   });
@@ -1666,17 +1667,8 @@ document.addEventListener('DOMContentLoaded', () => {
     navRecalibrate();
   });
 
-  DOM.genQRBtn.addEventListener('click', () => {
-    const hover = renderer._hoverCell;
-    const def   = hover || NAV.position || { row: 0, col: 0 };
-    // Floors are picked by name; option values are the internal indexes.
-    _fillFloorSelect(DOM.qrGenFloorInput, STATE.currentFloor);
-    DOM.qrGenRowInput.value   = def.row;
-    DOM.qrGenColInput.value   = def.col;
-    DOM.qrGenLabel.textContent = `${def.row},${def.col} · ${_floorLabel(STATE.currentFloor)}`;
-    navGenerateQR(STATE.currentFloor, def.row, def.col, DOM.qrGenCanvas);
-    DOM.qrGenModal.style.display = 'flex';
-  });
+  DOM.genQRBtn.addEventListener('click', openQrSignMaker);
+  DOM.qrSignBtn.addEventListener('click', openQrSignMaker);
 
   DOM.qrGenGoBtn.addEventListener('click', () => {
     const f     = parseInt(DOM.qrGenFloorInput.value, 10);  // internal index
@@ -2340,6 +2332,21 @@ function setToolsPanel(open) {
 }
 
 // ── Navigate mode ─────────────────────────────────────────────────────────────
+/** Open the QR sign maker at the cell under the pointer, or the blue dot,
+ *  on the current floor. Used by Gen QR (inside the hidden Navigate panel)
+ *  and by More ▾ → Make a QR sign. */
+function openQrSignMaker() {
+  const hover = renderer._hoverCell;
+  const def   = hover || NAV.position || { row: 0, col: 0 };
+  // Floors are picked by name; option values are the internal indexes.
+  _fillFloorSelect(DOM.qrGenFloorInput, STATE.currentFloor);
+  DOM.qrGenRowInput.value   = def.row;
+  DOM.qrGenColInput.value   = def.col;
+  DOM.qrGenLabel.textContent = `${def.row},${def.col} · ${_floorLabel(STATE.currentFloor)}`;
+  navGenerateQR(STATE.currentFloor, def.row, def.col, DOM.qrGenCanvas);
+  DOM.qrGenModal.style.display = 'flex';
+}
+
 function setNavMode(active) {
   if (active) {
     if (STATE.spotMode)    SPOT_EDITOR.setMode(false);
