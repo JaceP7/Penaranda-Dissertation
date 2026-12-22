@@ -239,9 +239,14 @@ let floatingData  = null;  // { pattern, rows, cols } — lifted cells waiting t
 let _wallGestureNew = true;   // true at the start of each wall-paint gesture
 
 // ── Undo / Redo ───────────────────────────────────────────────────────────────
-const undoStack = [];
-const redoStack = [];
+// One history per floor, so Undo on one floor never pastes another floor's
+// walls (before 19 Nov 2026 there was a single history for all floors).
 const MAX_HISTORY = 50;
+
+function _historyFor(floor) {
+  const store = _historyFor.store || (_historyFor.store = {});
+  return store[floor] || (store[floor] = { undo: [], redo: [] });
+}
 
 function snapshotWalls() {
   return NODES.map(n => ({ wall: n.wall, cellType: n.cellType || 'open' }));
@@ -258,25 +263,43 @@ function restoreWalls(snap) {
   });
 }
 
+/** Push a snapshot of `cells` (FLOOR_WALLS-style: cellType strings or old
+ *  booleans) onto that floor's history. Used for a floor that is not the one
+ *  on screen, e.g. the floor Duplicate Floor overwrites. Missing cells are open. */
+function _pushUndoForFloor(floor, cells) {
+  const h = _historyFor(floor);
+  h.undo.push(NODES.map((_, i) => {
+    const v = cells[i];
+    if (typeof v === 'boolean') return { wall: v, cellType: v ? 'wall' : 'open' };
+    const cellType = v || 'open';
+    return { wall: cellType === 'wall', cellType };
+  }));
+  if (h.undo.length > MAX_HISTORY) h.undo.shift();
+  h.redo.length = 0;
+}
+
 function pushUndo() {
-  undoStack.push(snapshotWalls());
-  if (undoStack.length > MAX_HISTORY) undoStack.shift();
-  redoStack.length = 0;
+  const h = _historyFor(STATE.currentFloor);
+  h.undo.push(snapshotWalls());
+  if (h.undo.length > MAX_HISTORY) h.undo.shift();
+  h.redo.length = 0;
   _updateUndoRedoBtns();
   saveGridState();
 }
 
 function undo() {
-  if (!undoStack.length) return;
-  redoStack.push(snapshotWalls());
-  restoreWalls(undoStack.pop());
+  const h = _historyFor(STATE.currentFloor);
+  if (!h.undo.length) return;
+  h.redo.push(snapshotWalls());
+  restoreWalls(h.undo.pop());
   _afterWallRestore();
 }
 
 function redo() {
-  if (!redoStack.length) return;
-  undoStack.push(snapshotWalls());
-  restoreWalls(redoStack.pop());
+  const h = _historyFor(STATE.currentFloor);
+  if (!h.redo.length) return;
+  h.undo.push(snapshotWalls());
+  restoreWalls(h.redo.pop());
   _afterWallRestore();
 }
 
@@ -310,8 +333,9 @@ function _syncDock() {
     b.setAttribute('aria-pressed', String(tool === t));
   }
   const u = document.getElementById('dockUndo'), r = document.getElementById('dockRedo');
-  if (u) u.disabled = undoStack.length === 0;
-  if (r) r.disabled = redoStack.length === 0;
+  const h = _historyFor(STATE.currentFloor);
+  if (u) u.disabled = h.undo.length === 0;
+  if (r) r.disabled = h.redo.length === 0;
 }
 
 /** Open or close the editor's "..." menu. On a phone the menu floats over the
@@ -329,8 +353,9 @@ function _setEditorMenu(open) {
 
 function _updateUndoRedoBtns() {
   if (typeof _syncDock === 'function') _syncDock();
-  DOM.undoBtn.disabled = undoStack.length === 0;
-  DOM.redoBtn.disabled = redoStack.length === 0;
+  const h = _historyFor(STATE.currentFloor);
+  DOM.undoBtn.disabled = h.undo.length === 0;
+  DOM.redoBtn.disabled = h.redo.length === 0;
 }
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
@@ -2309,8 +2334,7 @@ function clearWalls() {
 }
 
 function reset() {
-  undoStack.length = 0;
-  redoStack.length = 0;
+  _historyFor.store = {};
   _updateUndoRedoBtns();
   NODES.forEach(n => { n.wall = false; n.cellType = 'open'; });
   STATE.endId = null;
@@ -2846,6 +2870,7 @@ function switchFloor(newFloor) {
   NAV._trail = [];
 
   _syncFloorDisplay();
+  _updateUndoRedoBtns();   // each floor has its own Undo history
   recompute();
   renderer._draw();
   saveGridState();
@@ -3361,8 +3386,8 @@ function duplicateCurrentFloor() {
     if (!ok) return;
   }
 
-  // Snapshot for undo, then copy.
-  if (typeof pushUndo === 'function') pushUndo();
+  // Snapshot the floor being overwritten, so Undo on that floor restores it.
+  _pushUndoForFloor(target, FLOOR_WALLS[target] || []);
   FLOOR_WALLS[target] = sourceCells.slice();
 
   // Persist immediately so the change survives reload even without an explicit save.

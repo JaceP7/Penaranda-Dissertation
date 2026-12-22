@@ -1,0 +1,99 @@
+/**
+ * test_editor_undo.js - Undo / Redo in the map editor keep one history per
+ * floor (Jace, 2026-11-19: "does the undo and redo still do their part?").
+ *
+ * Measured before the change:
+ *   - One history for all floors: paint on the Ground Floor, switch to the
+ *     2nd Floor, press Undo, and the Ground Floor's walls were pasted onto
+ *     the 2nd Floor.
+ *   - Duplicate Floor said "Use Undo (Ctrl+Z) to restore", but it snapshotted
+ *     the floor you were on, not the floor it overwrote, so Undo restored
+ *     nothing.
+ *
+ * Run: node tools/test_editor_undo.js <repo-root>
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = process.argv[2] || '.';
+let pass = 0, fail = 0;
+const ok = (name, cond, extra) => {
+  if (cond) { pass++; console.log('  PASS  ' + name); }
+  else { fail++; console.log('  FAIL  ' + name + (extra !== undefined ? '  -> ' + extra : '')); }
+};
+const app = fs.readFileSync(path.resolve(ROOT, 'wayfinding-app/js/app.js'), 'utf8');
+
+function lift(src, name) {
+  const i = src.indexOf(`function ${name}(`);
+  if (i < 0) return null;
+  let depth = 0, k = src.indexOf('{', i);
+  for (; k < src.length; k++) {
+    if (src[k] === '{') depth++;
+    else if (src[k] === '}') { depth--; if (depth === 0) break; }
+  }
+  return src.slice(i, k + 1);
+}
+
+const maxM = app.match(/const MAX_HISTORY\s*=\s*(\d+)/);
+const ctx = {
+  NODES: [0, 1, 2].map(() => ({ wall: false, cellType: 'open' })),
+  STATE: { currentFloor: 0 },
+  FLOOR_WALLS: {},
+  MAX_HISTORY: maxM ? Number(maxM[1]) : 50,
+  _afterWallRestore() {}, saveGridState() {}, _updateUndoRedoBtns() {},
+};
+vm.createContext(ctx);
+const names = ['snapshotWalls', 'restoreWalls', '_historyFor', '_pushUndoForFloor', 'pushUndo', 'undo', 'redo'];
+const missing = names.filter(n => !lift(app, n));
+ok('the undo functions exist: ' + names.join(', '), missing.length === 0, 'missing ' + missing.join(', '));
+
+if (!missing.length) {
+  for (const n of names) vm.runInContext(lift(app, n), ctx);
+  vm.runInContext(`
+    var R = {};
+    STATE.currentFloor = 1; pushUndo(); NODES[0].cellType = 'wall'; NODES[0].wall = true;
+    STATE.currentFloor = 2; NODES.forEach(n => { n.cellType = 'open'; n.wall = false; });
+    undo();
+    R.f2Untouched = NODES[0].cellType === 'open';
+    R.f2Empty = _historyFor(2).undo.length === 0;
+    STATE.currentFloor = 1; NODES[0].cellType = 'wall'; NODES[0].wall = true;
+    undo();
+    R.f1Restored = NODES[0].cellType === 'open';
+    R.f1Redo = _historyFor(1).redo.length === 1;
+
+    _pushUndoForFloor(3, ['wall', 'door', 'open']);
+    STATE.currentFloor = 3; NODES.forEach(n => { n.cellType = 'stair'; n.wall = false; });
+    undo();
+    R.dup = NODES.map(n => n.cellType).join();
+    R.dupWall = NODES[0].wall === true && NODES[1].wall === false;
+
+    _pushUndoForFloor(4, []);
+    STATE.currentFloor = 4; NODES.forEach(n => { n.cellType = 'wall'; n.wall = true; });
+    undo();
+    R.emptyTarget = NODES.map(n => n.cellType).join();
+
+    STATE.currentFloor = 3;
+    for (let i = 0; i < 60; i++) pushUndo();
+    R.cap = _historyFor(3).undo.length;
+  `, ctx);
+  const R = ctx.R;
+  ok('undo on another floor leaves that floor untouched', R.f2Untouched);
+  ok('the other floor has nothing to undo', R.f2Empty);
+  ok('back on floor 1, undo restores its own snapshot', R.f1Restored);
+  ok('and floor 1 can redo', R.f1Redo);
+  ok("Duplicate Floor's overwrite is undone on the target floor", R.dup === 'wall,door,open', R.dup);
+  ok('restored walls are walls again', R.dupWall);
+  ok('a duplicate onto an empty floor undoes back to empty', R.emptyTarget === 'open,open,open', R.emptyTarget);
+  ok('history is capped at 50 per floor', R.cap === 50, R.cap);
+}
+
+ok('the single shared stacks are gone', !/undoStack|redoStack/.test(app));
+const sw = lift(app, 'switchFloor') || '';
+ok('switching floors refreshes the Undo / Redo buttons', sw.includes('_updateUndoRedoBtns()'));
+const dup = lift(app, 'duplicateCurrentFloor') || '';
+ok('Duplicate Floor snapshots the floor it overwrites', dup.includes('_pushUndoForFloor(target'));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
