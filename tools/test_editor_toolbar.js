@@ -57,8 +57,57 @@ ok('labelled "Make a QR sign"', (qrTag || '').replace(/<[^>]+>/g, '').trim() ===
 ok('openQrSignMaker() exists', /function openQrSignMaker\(/.test(app));
 ok('Gen QR opens it', /DOM\.genQRBtn\.addEventListener\('click',\s*openQrSignMaker\)/.test(app));
 ok('Make a QR sign opens it', /DOM\.qrSignBtn\.addEventListener\('click',\s*openQrSignMaker\)/.test(app));
-const closeList = (app.match(/\[(DOM\.[^\[\]]*?)\]\.forEach\(btn => \{\s*if \(btn\) btn\.addEventListener\('click', _closeFloorMenu\)/) || [])[1] || '';
+const closeList = (app.match(/\[((?:DOM\.|\$\(')[^\[\]]*?)\]\.forEach\(btn => \{\s*if \(btn\) btn\.addEventListener\('click', _closeFloorMenu\)/) || [])[1] || '';
 ok('picking Make a QR sign closes the menu', /DOM\.qrSignBtn\b/.test(closeList), closeList);
+ok('picking Analytics closes the menu', /\$\('analyticsLink'\)/.test(closeList), closeList);
+ok('Publish is no longer in the menu-closing list', !/publishCloudBtn/.test(closeList), closeList);
+
+// ── The bar: Offices first-class, Publish on the bar, More with Analytics ────
+const strip = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const barStart = html.indexOf('<div class="header-actions">');
+const barEnd = html.indexOf('</header>', barStart);
+const bar = barStart >= 0 && barEnd > barStart ? html.slice(barStart, barEnd) : '';
+const pubAt = html.indexOf('id="publishCloudBtn"');
+ok('Publish is not inside the More menu', pubAt >= 0 && !(pubAt > menuStart && pubAt < menuEnd));
+const pubM = bar.match(/<button id="publishCloudBtn"[^>]*class="([^"]*)"[^>]*>([\s\S]*?)<\/button>/);
+ok('Publish sits on the bar as btn btn-publish', !!pubM && /\bbtn\b/.test(pubM[1]) && /\bbtn-publish\b/.test(pubM[1]), pubM && pubM[1]);
+ok('labelled "Publish"', !!pubM && strip(pubM[2]) === 'Publish', pubM && pubM[2]);
+const moreM = html.match(/<button id="floorActionsBtn"[^>]*>([\s\S]*?)<\/button>/);
+const moreLbl = moreM ? strip(moreM[1].replace(/<span class="menu-only-lbl">[\s\S]*?<\/span>/g, '')) : '';
+ok('the menu button reads "More ▾"', moreLbl === 'More ▾', moreLbl);
+const anaM = menu.match(/<a\b[^>]*href="admin\.html"[^>]*>([\s\S]*?)<\/a>/);
+ok('More has an Analytics link to admin.html', !!anaM && strip(anaM[1]) === 'Analytics', anaM && anaM[1]);
+ok('no bare analytics icon left on the bar', !/btn-admin/.test(bar.slice(0, menuStart - barStart) + bar.slice(menuEnd - barStart)));
+const order = ['previewCitizenBtn', 'mapHistoryBtn', 'href="admin.html"', 'qrSignBtn', 'dupFloorBtn', 'exportFloorsBtn', 'deployFloorsBtn', 'exportStampsBtn', 'deployStampsBtn']
+  .map(k => menu.indexOf(k.includes('=') ? k : `id="${k}"`));
+ok('More items in order: Preview, History, Analytics, QR sign, Duplicate, Export/Deploy floors, Export/Deploy stamps',
+  order.every(i => i >= 0) && order.every((v, i) => i === 0 || v > order[i - 1]), order.join(','));
+const secStart = html.indexOf('id="headerSecondary"');
+const secEnd = html.indexOf('</div>', secStart);
+const sec = html.slice(secStart, secEnd);
+ok('Offices comes before Walls', sec.indexOf('id="officesBtn"') >= 0 && sec.indexOf('id="officesBtn"') < sec.indexOf('id="wallModeBtn"'));
+const offTag = tagOf('officesBtn') || '';
+ok('Offices is not a ghost button', !/btn-ghost/.test(offTag), offTag);
+const labelOf = (id) => { const m = html.match(new RegExp(`<button id="${id}"[^>]*>([\\s\\S]*?)<\\/button>`)); return m ? strip(m[1]) : null; };
+for (const [id, want] of [['undoBtn', 'Undo'], ['redoBtn', 'Redo'], ['wallModeBtn', 'Walls'], ['selectModeBtn', 'Select'],
+  ['officesBtn', 'Offices'], ['previewCitizenBtn', 'Preview as citizen'], ['mapHistoryBtn', 'Version history']]) {
+  ok(`#${id} reads "${want}"`, labelOf(id) === want, labelOf(id));
+}
+const emoji = /\p{Extended_Pictographic}/u;
+const labels = [...bar.matchAll(/<(button|a)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(m => strip(m[2]));
+const withEmoji = labels.filter(l => emoji.test(l));
+ok('no emoji in any bar or More label', labels.length > 10 && withEmoji.length === 0, withEmoji.join(' | '));
+const titles = [...bar.matchAll(/title="([^"]*)"/g)].map(m => m[1]).filter(t => emoji.test(t));
+ok('no emoji in their titles either', titles.length === 0, titles.join(' | '));
+const syncTexts = [...app.matchAll(/DOM\.syncBtn\.textContent\s*=\s*([^;]+);/g)].map(m => m[1]);
+ok('Sync never puts an emoji back on the bar', syncTexts.length > 0 && !syncTexts.some(t => emoji.test(t)), syncTexts.join(' | '));
+const openRule = css.match(/body\.view-admin\.editor-menu-open[^{]*#publishCloudBtn[^{]*\{([^}]*)\}/);
+const pubOrder = openRule && openRule[1].match(/order:\s*(\d+)/);
+ok('on a phone, the open menu shows Publish before Home (order < 50)',
+  !!openRule && /display:\s*(inline-)?flex/.test(openRule[1]) && !!pubOrder && Number(pubOrder[1]) < 50, openRule && openRule[1]);
+ok('on a phone, the closed header hides Publish', /body\.view-admin \.header-actions > #publishCloudBtn[^{]*\{\s*display:\s*none/.test(css)
+  || /body\.view-admin \.header-actions > #publishCloudBtn,[\s\S]*?\{ display: none; \}/.test(css));
+ok('the citizen view hides Publish', /body\.view-user #publishCloudBtn/.test(css));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

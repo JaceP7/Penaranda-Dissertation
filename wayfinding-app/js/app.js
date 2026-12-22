@@ -1461,12 +1461,12 @@ document.addEventListener('DOMContentLoaded', () => {
   _loadRecordedWalks();
   _updateWalkCount();
   DOM.syncBtn.addEventListener('click', async () => {
-    DOM.syncBtn.textContent  = '☁ Syncing…';
+    DOM.syncBtn.textContent  = 'Syncing…';
     DOM.syncBtn.disabled     = true;
     const ok = await pullStateFromServer();
-    DOM.syncBtn.textContent  = ok ? '✓ Synced' : '✗ No server';
+    DOM.syncBtn.textContent  = ok ? 'Synced' : 'No server';
     DOM.syncBtn.disabled     = false;
-    setTimeout(() => { DOM.syncBtn.textContent = '☁ Sync'; }, 2000);
+    setTimeout(() => { DOM.syncBtn.textContent = 'Sync'; }, 2000);
   });
 
   DOM.exportFloorsBtn.addEventListener('click', exportFloorPresetsFile);
@@ -1561,7 +1561,7 @@ document.addEventListener('DOMContentLoaded', () => {
       _closeFloorMenu();
     }
   });
-  [DOM.publishCloudBtn, DOM.qrSignBtn, DOM.dupFloorBtn, DOM.exportFloorsBtn, DOM.deployFloorsBtn,
+  [$('analyticsLink'), DOM.qrSignBtn, DOM.dupFloorBtn, DOM.exportFloorsBtn, DOM.deployFloorsBtn,
    DOM.exportStampsBtn, DOM.deployStampsBtn].forEach(btn => {
     if (btn) btn.addEventListener('click', _closeFloorMenu);
   });

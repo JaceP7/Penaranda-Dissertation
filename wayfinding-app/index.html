@@ -45,26 +45,26 @@
            Desktop: always visible inline.
            Mobile:  hidden behind the ⋯ button. -->
       <div id="headerSecondary" class="header-secondary">
-        <button id="undoBtn"      class="btn btn-ghost btn-undo" disabled title="Undo (Ctrl+Z)">↩ Undo</button>
-        <button id="redoBtn"      class="btn btn-ghost btn-redo" disabled title="Redo (Ctrl+Y)">↪ Redo</button>
-        <button id="wallModeBtn"   class="btn btn-wall"     aria-pressed="false">🧱 Wall Mode</button>
-        <button id="selectModeBtn" class="btn btn-select"   aria-pressed="false">⬚ Select</button>
-        <button id="stampModeBtn"  class="btn btn-stamp editor-hidden"    aria-pressed="false">🔲 Stamp &amp; Places</button>
-        <button id="officesBtn"    class="btn btn-ghost btn-offices" title="Offices that need checking, offices not on the map yet, and desks to confirm">Offices</button>
+        <button id="undoBtn"      class="btn btn-ghost btn-undo" disabled title="Undo (Ctrl+Z)">Undo</button>
+        <button id="redoBtn"      class="btn btn-ghost btn-redo" disabled title="Redo (Ctrl+Y)">Redo</button>
+        <button id="officesBtn"    class="btn btn-offices" title="Offices that need checking, offices not on the map yet, and desks to confirm">Offices</button>
+        <button id="wallModeBtn"   class="btn btn-wall"     aria-pressed="false" title="Paint walls, doors and stairs">Walls</button>
+        <button id="selectModeBtn" class="btn btn-select"   aria-pressed="false">Select</button>
+        <button id="stampModeBtn"  class="btn btn-stamp editor-hidden"    aria-pressed="false">Stamp &amp; Places</button>
       </div>
 
       <!-- ── Navigation tools: hidden from the bar since 19 Nov 2026 (class
            editor-hidden; remove the class to bring one back). QR signs
            moved to More ▾ → Make a QR sign. ── -->
-      <button id="navModeBtn"    class="btn btn-nav-mode editor-hidden" aria-pressed="false">📍 Navigate</button>
-      <button id="captureModeBtn" class="btn btn-capture editor-hidden" aria-pressed="false" title="Fieldwork: capture office coordinates">🎯 Capture</button>
-      <button id="syncBtn"       class="btn btn-ghost btn-sync" title="Pull latest map from server (shares across devices)">☁ Sync</button>
+      <button id="navModeBtn"    class="btn btn-nav-mode editor-hidden" aria-pressed="false">Navigate</button>
+      <button id="captureModeBtn" class="btn btn-capture editor-hidden" aria-pressed="false" title="Fieldwork: capture office coordinates">Capture</button>
+      <button id="syncBtn"       class="btn btn-ghost btn-sync" title="Pull latest map from server (shares across devices)">Sync</button>
       <div id="floorActionsDropdown" class="floor-actions-dropdown">
-        <button id="floorActionsBtn" class="btn btn-ghost btn-floor-actions" aria-haspopup="true" aria-expanded="false" title="Publish, preview, history, duplicate / export floor plans">Floors<span class="menu-only-lbl"> &amp; publish</span> ▾</button>
+        <button id="floorActionsBtn" class="btn btn-ghost btn-floor-actions" aria-haspopup="true" aria-expanded="false" title="Preview, version history, analytics, QR signs, duplicate / export floor plans">More ▾</button>
         <div id="floorActionsMenu" class="floor-actions-menu" hidden>
-          <button id="publishCloudBtn" class="floor-action-item floor-action-publish" title="Push the current floors, rooms, and labels to ALL devices via the cloud. Shows what will change before it asks you to confirm. Requires the publish token (MAP_ADMIN_TOKEN).">☁ Publish to all devices</button>
-          <button id="previewCitizenBtn" class="floor-action-item" title="See exactly what a visitor sees, without leaving the editor. Your unpublished edits are included, so you can check them before publishing.">👁 Preview as citizen</button>
-          <button id="mapHistoryBtn" class="floor-action-item" title="Every published version, who published it and when. Restore any of them — restoring publishes a new version, so nothing is ever lost.">🕘 Version history</button>
+          <button id="previewCitizenBtn" class="floor-action-item" title="See exactly what a visitor sees, without leaving the editor. Your unpublished edits are included, so you can check them before publishing.">Preview as citizen</button>
+          <button id="mapHistoryBtn" class="floor-action-item" title="Every published version, who published it and when. Restore any of them — restoring publishes a new version, so nothing is ever lost.">Version history</button>
+          <a id="analyticsLink" href="admin.html" class="floor-action-item" title="Service Inquiry Analytics Dashboard (opens in a new tab)" target="_blank" rel="noopener">Analytics</a>
           <button id="qrSignBtn" class="floor-action-item" title="Make a printable QR sign for a spot on this floor (the spot under the pointer, or where you are)">Make a QR sign</button>
           <div class="floor-action-divider"></div>
           <button id="dupFloorBtn"   class="floor-action-item" title="Copy the current floor's walls/doors/stairs to another floor. Useful when upper floors share the same outer shell as the ground floor.">Duplicate Floor</button>
@@ -75,18 +75,18 @@
           <button id="deployStampsBtn" class="floor-action-item" title="(Laptop dev server only) Bake current stamp placements into stamp_presets.js + git commit + push in one click. After deploy, every device sees the labels on next reload.">Deploy Stamps</button>
         </div>
       </div>
+      <button id="publishCloudBtn" class="btn btn-publish" title="Push the current floors, rooms, and labels to ALL devices via the cloud. Shows what will change before it asks you to confirm. Requires the publish token (MAP_ADMIN_TOKEN).">Publish</button>
       <!-- Draft indicator: shown only in admin, only when this device holds
            edits that citizens cannot see yet. -->
       <div id="draftBadge" class="draft-badge" hidden>
         <span id="draftBadgeText">Unpublished changes</span>
         <button id="revertDraftBtn" class="draft-revert" title="Discard the unpublished changes on this device and reload the live map">Revert</button>
       </div>
-      <a href="admin.html" class="btn btn-ghost btn-admin" title="Service Inquiry Analytics Dashboard" aria-label="Analytics dashboard" target="_blank">📊<span class="menu-only-lbl"> Analytics</span></a>
       <div class="floor-selector">
         <button id="floorDown" class="btn btn-ghost btn-floor-step" title="Go to lower floor">▼</button>
         <span   id="floorDisplay" class="floor-label">Ground Floor</span>
         <button id="floorUp"   class="btn btn-ghost btn-floor-step" title="Go to upper floor">▲</button>
-        <button id="renameFloorBtn" class="btn btn-ghost btn-floor-step btn-rename-floor editor-hidden" title="Rename this floor (admin)">✏️</button>
+        <button id="renameFloorBtn" class="btn btn-ghost btn-floor-step btn-rename-floor editor-hidden" title="Rename this floor (admin)">Rename</button>
       </div>
 
       <!-- ── Mobile overflow toggle (hidden on desktop) ───────────── -->
