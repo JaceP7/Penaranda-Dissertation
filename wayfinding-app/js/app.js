@@ -278,6 +278,14 @@ function _pushUndoForFloor(floor, cells) {
   h.redo.length = 0;
 }
 
+/** Forget every floor's Undo and Redo. Called when the whole map is replaced
+ *  (Revert, version-history Restore, the conflict "discard", Sync): an Undo
+ *  kept from before would paste the discarded walls back. */
+function _clearAllHistory() {
+  _historyFor.store = {};
+  _updateUndoRedoBtns();
+}
+
 function pushUndo() {
   const h = _historyFor(STATE.currentFloor);
   h.undo.push(snapshotWalls());
@@ -1473,7 +1481,7 @@ document.addEventListener('DOMContentLoaded', () => {
   DOM.deployFloorsBtn.addEventListener('click', deployFloorPresetsToGit);
   // Wrapped, not passed directly: the click Event would arrive as `force` and
   // turn every publish into a silent overwrite.
-  if (DOM.publishCloudBtn) DOM.publishCloudBtn.addEventListener('click', () => publishMapToCloud(false));
+  if (DOM.publishCloudBtn) DOM.publishCloudBtn.addEventListener('click', _publishFromBar);
   DOM.dupFloorBtn.addEventListener('click', duplicateCurrentFloor);
   DOM.renameFloorBtn.addEventListener('click', renameCurrentFloor);
 
@@ -3291,6 +3299,7 @@ function _applyStatePayload(data) {
     STAMP_PRESETS.push(...data.stampPresets);
     localStorage.setItem('gridPathfinder_stampPresets', JSON.stringify(STAMP_PRESETS));
   }
+  if (data.grid) _clearAllHistory();   // the walls were replaced
 }
 
 /**
@@ -4013,6 +4022,7 @@ function _applyCloudState(state) {
   if (renderer) { recompute(); renderer._draw(); }
   if (typeof renderCatalogue === 'function') renderCatalogue();
   _syncFloorDisplay();
+  _clearAllHistory();   // Undo must not paste back the map just replaced
 }
 
 /**
@@ -4174,6 +4184,15 @@ async function _ensurePublishToken() {
  * someone else's work. On conflict the admin chooses explicitly rather than
  * losing either side by accident.
  */
+/** The bar's Publish button. Disabled while a publish runs, so a double tap
+ *  can't start a second one (the old menu item closed on the first tap). */
+async function _publishFromBar() {
+  if (DOM.publishCloudBtn.disabled) return;
+  DOM.publishCloudBtn.disabled = true;
+  try { await publishMapToCloud(false); }
+  finally { DOM.publishCloudBtn.disabled = false; }
+}
+
 async function publishMapToCloud(force) {
   const mine = _buildStatePayload();
   const base = _publishedVersion();

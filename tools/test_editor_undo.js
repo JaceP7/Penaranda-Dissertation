@@ -89,6 +89,28 @@ if (!missing.length) {
   ok('history is capped at 50 per floor', R.cap === 50, R.cap);
 }
 
+// Revert, version-history Restore, the conflict "discard" and Sync replace the
+// whole map. An Undo kept from before would paste the discarded walls back
+// (final review, 22 Dec 2026).
+{
+  const body = lift(app, '_clearAllHistory');
+  ok('_clearAllHistory() exists', !!body);
+  if (body) {
+    let refreshed = 0;
+    const c2 = { STATE: { currentFloor: 0 }, _updateUndoRedoBtns() { refreshed++; } };
+    vm.createContext(c2);
+    vm.runInContext(lift(app, '_historyFor'), c2);
+    vm.runInContext(body, c2);
+    vm.runInContext(`_historyFor(0).undo.push(1); _historyFor(2).redo.push(1); _clearAllHistory();`, c2);
+    ok('it empties every floor\'s Undo and Redo',
+      vm.runInContext('_historyFor(0).undo.length + _historyFor(2).redo.length', c2) === 0);
+    ok('and refreshes the buttons', refreshed === 1);
+  }
+  for (const fn of ['_applyCloudState', '_applyStatePayload']) {
+    ok(`${fn} (replaces the map) clears the Undo history`, (lift(app, fn) || '').includes('_clearAllHistory()'));
+  }
+}
+
 ok('the single shared stacks are gone', !/undoStack|redoStack/.test(app));
 const sw = lift(app, 'switchFloor') || '';
 ok('switching floors refreshes the Undo / Redo buttons', sw.includes('_updateUndoRedoBtns()'));

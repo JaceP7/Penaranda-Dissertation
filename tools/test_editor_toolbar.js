@@ -109,5 +109,45 @@ ok('on a phone, the closed header hides Publish', /body\.view-admin \.header-act
   || /body\.view-admin \.header-actions > #publishCloudBtn,[\s\S]*?\{ display: none; \}/.test(css));
 ok('the citizen view hides Publish', /body\.view-user #publishCloudBtn/.test(css));
 
+// A double tap on the bar's Publish must not start two publishes (final
+// review, 22 Dec 2026: the menu used to close on the first tap).
+{
+  const vm = require('vm');
+  const lift = (src, name) => {
+    const i = src.indexOf(`function ${name}(`);
+    if (i < 0) return null;
+    const start = src.lastIndexOf('async ', i) === i - 6 ? i - 6 : i;
+    let depth = 0, k = src.indexOf('{', i);
+    for (; k < src.length; k++) {
+      if (src[k] === '{') depth++;
+      else if (src[k] === '}') { depth--; if (depth === 0) break; }
+    }
+    return src.slice(start, k + 1);
+  };
+  const body = lift(app, '_publishFromBar');
+  ok('_publishFromBar() exists', !!body);
+  ok('the bar button runs it', /DOM\.publishCloudBtn\.addEventListener\('click',\s*_publishFromBar\)/.test(app));
+  if (body) {
+    let calls = 0, finish;
+    const ctx = {
+      DOM: { publishCloudBtn: { disabled: false } },
+      publishMapToCloud(force) { calls++; ctx.force = force; return new Promise(r => { finish = r; }); },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(body, ctx);
+    vm.runInContext('_publishFromBar(); _publishFromBar();', ctx);
+    ok('a second tap while publishing does nothing', calls === 1, calls);
+    ok('the button is disabled while it runs', ctx.DOM.publishCloudBtn.disabled === true);
+    ok('it publishes without force', ctx.force === false);
+    finish();
+    setTimeout(() => {
+      ok('the button comes back when it finishes', ctx.DOM.publishCloudBtn.disabled === false);
+      console.log(`\n${pass} passed, ${fail} failed`);
+      process.exit(fail ? 1 : 0);
+    }, 0);
+    return;
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

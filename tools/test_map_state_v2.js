@@ -188,7 +188,7 @@ function applyBox() {
     STAMP_PLACEMENTS: [], STAMP_PRESETS: [], _floorNames: {}, FLOOR_NAMES_LS_KEY: 'fn',
     REMOVED_REQUIREMENTS: { stale: ['x'] },
     localStorage: { setItem: (k, v) => { ls[k] = v; }, getItem: (k) => ls[k] || null },
-    renderCatalogue: () => {}, _syncFloorDisplay: () => {}, _floorLabel: () => '', console, ls,
+    renderCatalogue: () => {}, _syncFloorDisplay: () => {}, _clearAllHistory: () => {}, _floorLabel: () => '', console, ls,
   };
   vm.createContext(box);
   vm.runInContext(lift('_applyCloudState') + '\n' + lift('_applyStatePayload') +
