@@ -65,7 +65,7 @@
           <button id="previewCitizenBtn" class="floor-action-item" title="See exactly what a visitor sees, without leaving the editor. Your unpublished edits are included, so you can check them before publishing.">Preview as citizen</button>
           <button id="mapHistoryBtn" class="floor-action-item" title="Every published version, who published it and when. Restore any of them — restoring publishes a new version, so nothing is ever lost.">Version history</button>
           <a id="analyticsLink" href="admin.html" class="floor-action-item" title="Service Inquiry Analytics Dashboard (opens in a new tab)" target="_blank" rel="noopener">Analytics</a>
-          <button id="qrSignBtn" class="floor-action-item" title="Make a printable QR sign for a spot on this floor (the spot under the pointer, or where you are)">Make a QR sign</button>
+          <button id="qrSignBtn" class="floor-action-item" title="Make a printable QR sign for a spot on this floor. It starts at the middle of the floor; type the row and column of the spot.">Make a QR sign</button>
           <div class="floor-action-divider"></div>
           <button id="dupFloorBtn"   class="floor-action-item" title="Copy the current floor's walls/doors/stairs to another floor. Useful when upper floors share the same outer shell as the ground floor.">Duplicate Floor</button>
           <button id="exportFloorsBtn" class="floor-action-item" title="Download a new floor_presets.js containing the current walls/doors/stairs across all floors. Then run the helper script and git push to publish to all users.">Export Floors</button>
@@ -138,7 +138,7 @@
         <!-- Dynamic hint bar -->
         <div id="hintBar" class="hint-bar">
           Tap any cell to route from <strong>(0,0)</strong> &rarr; that cell.
-          Enable <strong>Wall Mode</strong> to place obstacles.
+          Turn on <strong>Walls</strong> to place obstacles.
         </div>
 
         <!-- Paint type toolbar (shown only when Wall Mode is active) -->

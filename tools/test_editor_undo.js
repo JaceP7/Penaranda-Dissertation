@@ -111,6 +111,47 @@ if (!missing.length) {
   }
 }
 
+// Minors from the final review (Jace, 22 Dec 2026: "fix the minor ones too").
+// Snapshots are plain cellType strings, the FLOOR_WALLS format: about a tenth
+// of the memory of { wall, cellType } objects, with a history per floor.
+{
+  const c3 = { NODES: [{ wall: true, cellType: 'wall' }, { wall: false, cellType: 'door' }, { wall: false }], STATE: { currentFloor: 0 }, MAX_HISTORY: 50 };
+  vm.createContext(c3);
+  for (const n of ['snapshotWalls', 'restoreWalls', '_historyFor', '_pushUndoForFloor']) { const b = lift(app, n); if (b) vm.runInContext(b, c3); }
+  const snap = vm.runInContext('typeof snapshotWalls === "function" ? snapshotWalls() : null', c3);
+  ok('a snapshot is a list of cellType strings', Array.isArray(snap) && snap.join() === 'wall,door,open', snap && JSON.stringify(snap));
+  vm.runInContext(`_pushUndoForFloor(1, [true, 'stair']); var held = _historyFor(1).undo[0];`, c3);
+  ok('Duplicate Floor\'s snapshot is strings too', vm.runInContext('held.join()', c3) === 'wall,stair,open');
+  vm.runInContext(`restoreWalls(['open', 'wall', 'stair']);`, c3);
+  ok('restoring a string snapshot sets cellType and wall',
+    vm.runInContext('NODES.map(n => n.cellType + ":" + n.wall).join()', c3) === 'open:false,wall:true,stair:false');
+  vm.runInContext(`restoreWalls([{ wall: true, cellType: 'wall' }, true, { cellType: 'door' }]);`, c3);
+  ok('older object and boolean snapshots still restore',
+    vm.runInContext('NODES.map(n => n.cellType).join()', c3) === 'wall,wall,door');
+}
+{
+  const dupSrc = lift(app, 'duplicateCurrentFloor') || '';
+  ok("Duplicate Floor's warning says to Undo on that floor", /Undo[^`]*on the \$\{_floorLabel\(target\)\}/.test(dupSrc));
+  ok('its closing message points to Publish, not Deploy / Export Floors',
+    /Publish/.test(dupSrc) && !/Deploy Floors \/ Export Floors/.test(dupSrc));
+}
+{
+  const body = lift(app, '_typingInField');
+  ok('_typingInField() exists', !!body);
+  if (body) {
+    const c4 = {}; vm.createContext(c4); vm.runInContext(body, c4);
+    const t = (target) => c4._typingInField({ target });
+    ok('typing in a text box counts', t({ tagName: 'INPUT', type: 'text' }) === true);
+    ok('typing in a text area counts', t({ tagName: 'TEXTAREA' }) === true);
+    ok('an editable element counts', t({ tagName: 'DIV', isContentEditable: true }) === true);
+    ok('a checkbox does not', t({ tagName: 'INPUT', type: 'checkbox' }) === false);
+    ok('the map canvas does not', t({ tagName: 'CANVAS' }) === false);
+    ok('no target does not', c4._typingInField({}) === false);
+  }
+  ok('Ctrl+Z / Ctrl+Y leave text boxes alone',
+    /if \(_typingInField\(e\)\) return;[^\n]*\n\s*if \(e\.key === 'z' && !e\.shiftKey\)/.test(app));
+}
+
 ok('the single shared stacks are gone', !/undoStack|redoStack/.test(app));
 const sw = lift(app, 'switchFloor') || '';
 ok('switching floors refreshes the Undo / Redo buttons', sw.includes('_updateUndoRedoBtns()'));

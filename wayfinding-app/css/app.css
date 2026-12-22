@@ -54,9 +54,9 @@ body {
   align-items: center;
 }
 
-/* Mobile overflow toggle — hidden on desktop */
+/* Mobile overflow toggle — hidden on desktop (the display:none rule sits
+   after .btn below, or .btn's inline-flex would win) */
 .btn-mobile-menu {
-  display: none;
   font-size: 1.1rem;
   padding: 5px 10px;
   letter-spacing: 2px;
@@ -77,6 +77,7 @@ body {
   transition: background 0.12s, color 0.12s;
   min-height: 32px;
 }
+.btn-mobile-menu { display: none; }   /* phones turn it back on in the media rules below */
 
 /* Undo / Redo */
 .btn-undo,
@@ -930,8 +931,6 @@ body.arrived .stair-toast { display: none !important; }
 .floor-action-item:hover { background: rgba(99, 179, 237, 0.18); color: #BEE3F8; }
 a.floor-action-item { text-decoration: none; }   /* Analytics is a link */
 .floor-action-item:disabled { opacity: 0.4; cursor: not-allowed; }
-.floor-action-publish { color: #6EE7B7; font-weight: 700; }
-.floor-action-publish:hover { background: rgba(16, 185, 129, 0.22); color: #A7F3D0; }
 .floor-action-divider {
   height: 1px;
   background: #374151;
@@ -984,7 +983,6 @@ body.view-user .header-secondary,
 body.view-user .floor-actions-dropdown,
 body.view-user #syncBtn,
 body.view-user #publishCloudBtn,
-body.view-user .btn-admin,
 body.view-user .btn-home,
 body.view-user #captureModeBtn,
 body.view-user #navModeBtn,
@@ -1330,8 +1328,6 @@ body.view-admin .ask-again-btn { display: none !important; }
 }
 .btn-sync:hover         { background: rgba(99,179,237,0.22); color: #BEE3F8; }
 .btn-sync:disabled      { opacity: 0.55; cursor: wait; }
-.btn-admin              { text-decoration: none; }
-.btn-admin:hover        { background: rgba(6,182,212,0.15); color: #67E8F9; }
 
 /* ── Drift indicator (nav panel) ─────────────────────────────── */
 .nav-drift {
@@ -2687,11 +2683,6 @@ body.view-user .zoom-ctrls { display: none !important; }
   body.view-admin #stampCanvas { align-self: center; width: min(240px, 100%); }
   /* The open stamp sheet covers the lower map; the zoom buttons would peek out of it. */
   body.view-admin .canvas-wrap:has(.tools-panel:not(.collapsed):not([style*="none"])) .zoom-ctrls { display: none; }
-}
-/* Words shown only inside the phone menu, where icon-only buttons are unclear. */
-.menu-only-lbl { display: none; }
-@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
-  body.view-admin.editor-menu-open .menu-only-lbl { display: inline; }
 }
 /* Laptop: keep the zoom buttons on the map, left of the open stamp side panel. */
 @media (min-width: 641px) and (min-height: 501px) {

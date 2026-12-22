@@ -248,8 +248,10 @@ function _historyFor(floor) {
   return store[floor] || (store[floor] = { undo: [], redo: [] });
 }
 
+/** A floor's cells as cellType strings, the FLOOR_WALLS format (a tenth of
+ *  the memory of { wall, cellType } objects; each floor keeps up to 50). */
 function snapshotWalls() {
-  return NODES.map(n => ({ wall: n.wall, cellType: n.cellType || 'open' }));
+  return NODES.map(n => n.cellType || 'open');
 }
 function restoreWalls(snap) {
   NODES.forEach((n, i) => {
@@ -257,7 +259,7 @@ function restoreWalls(snap) {
     if (typeof s === 'boolean') {        // backward-compat: pre-cellType snapshots
       n.wall = s;  n.cellType = s ? 'wall' : 'open';
     } else {
-      n.cellType = s.cellType || 'open';
+      n.cellType = (s && typeof s === 'object' ? s.cellType : s) || 'open';
       n.wall     = n.cellType === 'wall';
     }
   });
@@ -270,9 +272,8 @@ function _pushUndoForFloor(floor, cells) {
   const h = _historyFor(floor);
   h.undo.push(NODES.map((_, i) => {
     const v = cells[i];
-    if (typeof v === 'boolean') return { wall: v, cellType: v ? 'wall' : 'open' };
-    const cellType = v || 'open';
-    return { wall: cellType === 'wall', cellType };
+    if (typeof v === 'boolean') return v ? 'wall' : 'open';
+    return v || 'open';
   }));
   if (h.undo.length > MAX_HISTORY) h.undo.shift();
   h.redo.length = 0;
@@ -281,6 +282,18 @@ function _pushUndoForFloor(floor, cells) {
 /** Forget every floor's Undo and Redo. Called when the whole map is replaced
  *  (Revert, version-history Restore, the conflict "discard", Sync): an Undo
  *  kept from before would paste the discarded walls back. */
+/** True when a key press is typing in a text box, a text area or an editable
+ *  element, where Ctrl+Z / Ctrl+Y belong to the text (the Offices sheets). */
+function _typingInField(e) {
+  const t = e && e.target;
+  if (!t) return false;
+  if (t.isContentEditable) return true;
+  if (t.tagName === 'TEXTAREA') return true;
+  if (t.tagName !== 'INPUT') return false;
+  const type = String(t.type || 'text').toLowerCase();
+  return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image'].includes(type);
+}
+
 function _clearAllHistory() {
   _historyFor.store = {};
   _updateUndoRedoBtns();
@@ -1687,18 +1700,7 @@ document.addEventListener('DOMContentLoaded', () => {
     navGenerateQR(f, r, c, DOM.qrGenCanvas);
   });
 
-  DOM.qrSaveBtn.addEventListener('click', () => {
-    const fDisp = parseInt(DOM.qrGenFloorInput.value);  // 1-indexed
-    const f     = fDisp - 1;                            // 0-indexed for filename match
-    const r = parseInt(DOM.qrGenRowInput.value);
-    const c = parseInt(DOM.qrGenColInput.value);
-    const cvs = DOM.qrGenCanvas.querySelector('canvas');
-    if (!cvs) return;
-    const link = document.createElement('a');
-    link.download = `qr_f${f}_r${r}_c${c}.png`;
-    link.href     = cvs.toDataURL('image/png');
-    link.click();
-  });
+  DOM.qrSaveBtn.addEventListener('click', saveQrPng);
 
   DOM.qrCloseBtn.addEventListener('click', () => {
     navStopQRScan();
@@ -1770,6 +1772,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (!e.ctrlKey && !e.metaKey) return;
+    if (_typingInField(e)) return;   // Ctrl+Z in a text box undoes the typing, not a wall
     if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
   });
@@ -2343,9 +2346,28 @@ function setToolsPanel(open) {
 /** Open the QR sign maker at the cell under the pointer, or the blue dot,
  *  on the current floor. Used by Gen QR (inside the hidden Navigate panel)
  *  and by More ▾ → Make a QR sign. */
+/** Save the QR sign as a PNG named after its cell. The floor list's values
+ *  are the internal floor indexes, the same number the QR link carries
+ *  (?qr=1:73,37 is the Ground Floor), so the name uses it as it is. */
+function saveQrPng() {
+  const f = parseInt(DOM.qrGenFloorInput.value, 10);
+  const r = parseInt(DOM.qrGenRowInput.value, 10);
+  const c = parseInt(DOM.qrGenColInput.value, 10);
+  const cvs = DOM.qrGenCanvas.querySelector('canvas');
+  if (!cvs) return;
+  const link = document.createElement('a');
+  link.download = `qr_f${f}_r${r}_c${c}.png`;
+  link.href     = cvs.toDataURL('image/png');
+  link.click();
+}
+
 function openQrSignMaker() {
+  // The cell under the pointer; in Navigate, the blue dot; otherwise the
+  // middle of the floor on screen. (From a menu there is no pointer cell, and
+  // the dot is the Ground-Floor entrance whatever floor is shown.)
   const hover = renderer._hoverCell;
-  const def   = hover || NAV.position || { row: 0, col: 0 };
+  const middle = { row: Math.floor(GRID_ROWS / 2), col: Math.floor(GRID_COLS / 2) };
+  const def   = hover || (STATE.navMode && NAV.position) || middle;
   // Floors are picked by name; option values are the internal indexes.
   _fillFloorSelect(DOM.qrGenFloorInput, STATE.currentFloor);
   DOM.qrGenRowInput.value   = def.row;
@@ -3370,7 +3392,7 @@ function duplicateCurrentFloor() {
   if (Array.isArray(existing) && existing.some(v => v && v !== 'open')) {
     const ok = window.confirm(
       `The ${_floorLabel(target)} already has content. Overwrite it with the ${_floorLabel(sourceFloor)}?\n\n` +
-      `Use Undo (Ctrl+Z) to restore.`
+      `Undo on the ${_floorLabel(target)} (Ctrl+Z) puts it back.`
     );
     if (!ok) return;
   }
@@ -3389,7 +3411,7 @@ function duplicateCurrentFloor() {
   alert(
     `Copied the ${_floorLabel(sourceFloor)} → the ${_floorLabel(target)}.\n\n` +
     `Use the floor arrows (▼ / ▲) to switch to the ${_floorLabel(target)} and edit ` +
-    `the interior. Click Deploy Floors / Export Floors when ready to ship.`
+    `the interior. Press Publish when ready, so every device gets it.`
   );
 
   // Trigger a redraw so floor previews (if any) update.
@@ -4620,7 +4642,7 @@ function _editorHint(mode, touch) {
     select:  '<strong>Drag</strong> on the grid to select an area, then rotate, move, or delete it.',
     nav:     '<strong>Tap</strong> any cell to set destination from your position. Use <strong>arrow keys</strong> to move, or <strong>Scan QR</strong> to jump to an anchor.',
     offices: '<strong>Click a spot</strong> to choose its office. Click an empty place to add a spot.',
-    move:    'Tap any cell to route from <strong>(0,0)</strong> &rarr; that cell. Enable <strong>Wall Mode</strong> to place obstacles.',
+    move:    'Tap any cell to route from <strong>(0,0)</strong> &rarr; that cell. Turn on <strong>Walls</strong> to place obstacles.',
   };
   return (touch ? T : M)[mode] || (touch ? T : M).move;
 }

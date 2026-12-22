@@ -342,11 +342,13 @@ const SPOT_EDITOR = (() => {
     const panel = el('officesPanel');
     if (!panel) return;
     panel.hidden = !(isOpen && isAdmin());
-    const dock = el('dockOffices');
-    if (dock) {
-      const on = isOpen || (typeof STATE !== 'undefined' && !!STATE.spotMode);
-      dock.classList.toggle('active', on);
-      dock.setAttribute('aria-pressed', String(on));
+    // The phone's dock button and the bar's Offices button show when it's on.
+    const on = isOpen || (typeof STATE !== 'undefined' && !!STATE.spotMode);
+    for (const id of ['dockOffices', 'officesBtn']) {
+      const b = el(id);
+      if (!b) continue;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
     }
     if (panel.hidden) return;
     renderCheckThese();

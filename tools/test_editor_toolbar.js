@@ -109,6 +109,80 @@ ok('on a phone, the closed header hides Publish', /body\.view-admin \.header-act
   || /body\.view-admin \.header-actions > #publishCloudBtn,[\s\S]*?\{ display: none; \}/.test(css));
 ok('the citizen view hides Publish', /body\.view-user #publishCloudBtn/.test(css));
 
+// ── Minors from the final review (Jace, 22 Dec 2026: "fix the minor ones too")
+{
+  const vm = require('vm');
+  const liftFn = (name) => {
+    const i = app.indexOf(`function ${name}(`);
+    if (i < 0) return null;
+    let depth = 0, k = app.indexOf('{', i);
+    for (; k < app.length; k++) {
+      if (app[k] === '{') depth++;
+      else if (app[k] === '}') { depth--; if (depth === 0) break; }
+    }
+    return app.slice(i, k + 1);
+  };
+
+  // Make a QR sign: from a menu there is no pointer cell, and the blue dot is
+  // the Ground-Floor entrance (73,37) whatever floor is on screen.
+  const qr = liftFn('openQrSignMaker');
+  const qrRun = (hover, navMode, floor) => {
+    const shown = {};
+    const ctx = {
+      renderer: { _hoverCell: hover }, NAV: { position: { row: 73, col: 37 } },
+      STATE: { currentFloor: floor, navMode }, GRID_ROWS: 75, GRID_COLS: 75,
+      DOM: { qrGenFloorInput: {}, qrGenRowInput: {}, qrGenColInput: {}, qrGenLabel: {}, qrGenCanvas: {}, qrGenModal: { style: {} } },
+      _fillFloorSelect() {}, _floorLabel: (f) => 'F' + f,
+      navGenerateQR(f, r, c) { shown.f = f; shown.r = r; shown.c = c; },
+    };
+    vm.createContext(ctx); vm.runInContext(qr, ctx); ctx.openQrSignMaker();
+    return shown;
+  };
+  if (qr) {
+    const a = qrRun(null, false, 2);
+    ok('from the menu, the QR maker starts at the middle of the floor on screen', a.r === 37 && a.c === 37 && a.f === 2, JSON.stringify(a));
+    const b = qrRun({ row: 5, col: 6 }, false, 2);
+    ok('a cell under the pointer still wins', b.r === 5 && b.c === 6, JSON.stringify(b));
+    const c = qrRun(null, true, 1);
+    ok('in Navigate (Gen QR) it still starts at the blue dot', c.r === 73 && c.c === 37, JSON.stringify(c));
+  }
+  const qrTitle = (tagOf('qrSignBtn') || '').match(/title="([^"]*)"/);
+  ok("Make a QR sign's tooltip no longer says \"where you are\"", !!qrTitle && !/where you are/i.test(qrTitle[1]), qrTitle && qrTitle[1]);
+
+  // Save PNG: the floor list's values are the internal indexes, so the file
+  // name must use the value as it is (it read one floor low).
+  const save = liftFn('saveQrPng');
+  ok('saveQrPng() exists, and Save PNG runs it', !!save && /DOM\.qrSaveBtn\.addEventListener\('click',\s*saveQrPng\)/.test(app));
+  if (save) {
+    const link = {};
+    const ctx = {
+      DOM: { qrGenFloorInput: { value: '1' }, qrGenRowInput: { value: '73' }, qrGenColInput: { value: '37' },
+        qrGenCanvas: { querySelector: () => ({ toDataURL: () => 'data:' }) } },
+      document: { createElement: () => Object.assign(link, { click() { link.clicked = true; } }) },
+    };
+    vm.createContext(ctx); vm.runInContext(save, ctx); ctx.saveQrPng();
+    ok('the Ground Floor (index 1) saves as qr_f1_r73_c37.png', link.download === 'qr_f1_r73_c37.png' && link.clicked, link.download);
+  }
+
+  // The ... button is for phones: .btn (display:inline-flex) came after
+  // .btn-mobile-menu (display:none), so it showed on a computer too.
+  const btnAt = css.indexOf('\n.btn {');
+  const hides = [...css.matchAll(/\n\.btn-mobile-menu\s*\{[^}]*display:\s*none/g)].map(m => m.index);
+  ok('on a computer the ... button stays hidden (its display:none comes after .btn)', btnAt >= 0 && hides.some(i => i > btnAt), `btn@${btnAt} hide@${hides}`);
+
+  // The bar's Offices button shows when Offices is on, like Walls and Select.
+  const se = read('wayfinding-app/js/spot_editor.js');
+  const rp = (se.match(/function refreshPanel\(\)\s*\{[\s\S]*?\n  \}/) || [''])[0];
+  ok("the bar's Offices button is marked active with the dock's", /'officesBtn'/.test(rp) && /classList\.toggle\('active'/.test(rp), rp.slice(0, 80));
+
+  ok('hints name the button as it reads now ("Walls", not "Wall Mode")',
+    !/<strong>Wall Mode<\/strong>/.test(html) && !/<strong>Wall Mode<\/strong>/.test(app));
+
+  for (const cls of ['floor-action-publish', 'btn-admin', 'menu-only-lbl']) {
+    ok(`no leftover CSS for .${cls}`, !css.includes('.' + cls));
+  }
+}
+
 // A double tap on the bar's Publish must not start two publishes (final
 // review, 22 Dec 2026: the menu used to close on the first tap).
 {
